@@ -119,6 +119,13 @@ test("custom official endpoint and selected model use OpenAI parameters", async 
 for (const [preset, endpoint, modelId] of [
 	["openrouter", "https://openrouter.ai/api/v1", "openai/gpt-6-luna"],
 	["groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"],
+	["gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"],
+	["mistral", "https://api.mistral.ai/v1", "mistral-small-latest"],
+	["cerebras", "https://api.cerebras.ai/v1", "llama-3.3-70b"],
+	["github", "https://models.github.ai/inference", "openai/gpt-4.1-mini"],
+	["huggingface", "https://router.huggingface.co/v1", "meta-llama/Llama-3.3-70B-Instruct"],
+	["nvidia", "https://integrate.api.nvidia.com/v1", "meta/llama-3.3-70b-instruct"],
+	["sambanova", "https://api.sambanova.ai/v1", "Meta-Llama-3.3-70B-Instruct"],
 	["custom", "https://compatible.example/v1", "gpt-6-luna"],
 	["custom", "https://api.openai.com.example/v1", "gpt-6-luna"],
 ]) {

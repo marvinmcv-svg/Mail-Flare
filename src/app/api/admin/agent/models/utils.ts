@@ -3,11 +3,12 @@ import { getEnv } from "@/lib/cloudflare";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { listCloudflareAgentModels, listCompatibleAgentModels } from "@/lib/agent/provider-models";
+import { AGENT_PROVIDER_PRESET_IDS } from "@/lib/agent/provider-constants";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 
 const requestSchema = z.object({
 	provider: z.enum(["cloudflare", "compatible"]),
-	preset: z.enum(["openai", "anthropic", "openrouter", "groq", "custom"]),
+	preset: z.enum(AGENT_PROVIDER_PRESET_IDS),
 	baseUrl: z.string().max(500),
 	apiKey: z.string().max(2_000).optional(),
 });

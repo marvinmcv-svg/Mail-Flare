@@ -6,8 +6,15 @@ import type { AgentAdminForm, AgentAdminModelsResponse, AgentAdminSettingsRespon
 export const PROVIDER_PRESETS: { id: AgentProviderPreset; label: string }[] = [
 	{ id: "openai", label: "OpenAI" },
 	{ id: "anthropic", label: "Anthropic" },
-	{ id: "openrouter", label: "OpenRouter" },
-	{ id: "groq", label: "Groq" },
+	{ id: "openrouter", label: "OpenRouter (free models)" },
+	{ id: "groq", label: "Groq (free tier)" },
+	{ id: "gemini", label: "Google Gemini (free tier)" },
+	{ id: "mistral", label: "Mistral (free tier)" },
+	{ id: "cerebras", label: "Cerebras (free tier)" },
+	{ id: "github", label: "GitHub Models (free tier)" },
+	{ id: "huggingface", label: "Hugging Face (free credits)" },
+	{ id: "nvidia", label: "NVIDIA NIM (free credits)" },
+	{ id: "sambanova", label: "SambaNova (free tier)" },
 	{ id: "custom", label: "Custom endpoint" },
 ];
 
