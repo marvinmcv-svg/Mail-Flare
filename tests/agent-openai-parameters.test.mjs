@@ -119,7 +119,6 @@ test("custom official endpoint and selected model use OpenAI parameters", async 
 for (const [preset, endpoint, modelId] of [
 	["openrouter", "https://openrouter.ai/api/v1", "openai/gpt-6-luna"],
 	["groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"],
-	["gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"],
 	["mistral", "https://api.mistral.ai/v1", "mistral-small-latest"],
 	["cerebras", "https://api.cerebras.ai/v1", "llama-3.3-70b"],
 	["github", "https://models.github.ai/inference", "openai/gpt-4.1-mini"],
@@ -161,3 +160,36 @@ test("Responses continues after a tool result without server-stored conversation
 	assert.ok(requests[1].body.input.some(item => item.type === "function_call_output" && item.call_id === "call-1"));
 	assert.ok(requests.every(({ body }) => body.store === false && !body.previous_response_id));
 });
+
+// Gemini's OpenAI-compatible endpoint answers a tool-call follow-up with 400 unless it echoes the call's
+// thought_signature, so the Gemini preset talks to the native API, whose client carries the signature.
+for (const [modelId, thinkingLevel] of [["gemini-3.5-flash-lite", "low"], ["gemini-2.5-pro", undefined]]) {
+	test(`Gemini ${modelId} uses the native API and returns the thought signature after a tool call`, async t => {
+		globalThis.testAgentProvider = {
+			provider: "compatible", preset: "gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+			apiKey: "test-api-key", model: modelId, models: [modelId], rates: {}, source: "saved",
+		};
+		t.after(() => { delete globalThis.testAgentProvider; });
+		const requests = [];
+		t.mock.method(globalThis, "fetch", async (url, init) => {
+			const body = JSON.parse(init.body);
+			requests.push({ url: String(url), body, headers: new Headers(init.headers) });
+			const modelTurn = body.contents.find(item => item.role === "model");
+			if (modelTurn && !modelTurn.parts.some(part => part.functionCall && part.thoughtSignature === "sig-1")) {
+				return Response.json({ error: { code: 400, message: "Function call is missing a thought_signature in functionCall parts.", status: "INVALID_ARGUMENT" } }, { status: 400 });
+			}
+			const parts = modelTurn ? [{ text: "OK" }] : [{ functionCall: { name: "list_emails", args: { limit: 2 } }, thoughtSignature: "sig-1" }];
+			return Response.json({ candidates: [{ content: { role: "model", parts }, finishReason: "STOP", index: 0 }], usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 } });
+		});
+		const { model, provider } = await getAgentModel({});
+		assert.equal(provider, "gemini");
+		const result = await generateText({ model, prompt: "List recent emails", maxOutputTokens: 900, stopWhen: stepCountIs(2),
+			tools: { list_emails: { description: "List emails", inputSchema: z.object({ limit: z.number() }), execute: async () => ({ messages: [] }) } } });
+		assert.equal(result.text, "OK");
+		assert.equal(requests.length, 2);
+		assert.equal(requests[0].url, `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`);
+		assert.equal(requests[0].headers.get("x-goog-api-key"), "test-api-key");
+		assert.equal(requests[0].body.generationConfig.maxOutputTokens, 900);
+		assert.equal(requests[0].body.generationConfig.thinkingConfig?.thinkingLevel, thinkingLevel);
+	});
+}

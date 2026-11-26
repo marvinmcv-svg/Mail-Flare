@@ -1,10 +1,11 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { defaultSettingsMiddleware, wrapLanguageModel } from "ai";
 import { createWorkersAI } from "workers-ai-provider";
 import { getAgentProviderConfig } from "./provider";
-import { PROVIDER_BASE_URLS } from "./provider-constants";
+import { GEMINI_NATIVE_BASE_URL, PROVIDER_BASE_URLS } from "./provider-constants";
 import { agentTimeContext } from "./time";
 
 // workers-ai-provider 4.0.0 maps both `response` and `choices[0].delta` from the same SSE event, so models that send
@@ -77,6 +78,15 @@ export async function getAgentModel(env: CloudflareEnv, requestedModel?: string 
 			// and auto-drafts. Low effort keeps it short; older models do not think unless asked.
 			if (!/^claude-[a-z]+-5(?:-|$)/.test(modelId)) return { model, ...details };
 			return { model: wrapLanguageModel({ model, middleware: defaultSettingsMiddleware({ settings: { providerOptions: { anthropic: { effort: "low" } } } }) }), ...details };
+		}
+		if (config.baseUrl.replace(/\/+$/, "") === PROVIDER_BASE_URLS.gemini) {
+			// Gemini's OpenAI-compatible endpoint rejects a tool-call follow-up unless the turn echoes the call's
+			// thought_signature, which the generic client drops. The native API client carries it, so use that.
+			const model = createGoogleGenerativeAI({ baseURL: GEMINI_NATIVE_BASE_URL, apiKey: config.apiKey })(modelId);
+			// Gemini 3+ thinks by default and thinking counts against the small output caps of chat and drafts.
+			const version = /^gemini-(\d+)/.exec(modelId);
+			if (!version || Number(version[1]) < 3) return { model, ...details };
+			return { model: wrapLanguageModel({ model, middleware: defaultSettingsMiddleware({ settings: { providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } } } }) }), ...details };
 		}
 		const provider = createOpenAICompatible({ name: "mailflare", baseURL: config.baseUrl, apiKey: config.apiKey });
 		return { model: provider.chatModel(modelId), ...details };

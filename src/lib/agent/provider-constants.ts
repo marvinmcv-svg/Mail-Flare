@@ -20,3 +20,5 @@ export const PROVIDER_BASE_URLS: Record<Exclude<AgentProviderPreset, "custom">, 
 export const AGENT_PROVIDER_PRESET_IDS = ["openai", "anthropic", "openrouter", "groq", "gemini", "mistral", "cerebras", "github", "huggingface", "nvidia", "sambanova", "custom"] as const satisfies readonly AgentProviderPreset[];
 // GitHub Models serves its model list from a catalog outside the inference base URL.
 export const GITHUB_MODELS_CATALOG_URL = "https://models.github.ai/catalog/models";
+// The Gemini preset lists models through the OpenAI-compatible URL above; chat goes through the native API here.
+export const GEMINI_NATIVE_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
